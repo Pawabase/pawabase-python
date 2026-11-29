@@ -1,4 +1,4 @@
-"""Lifecycle: environments, previews, promotion, blueprints, API versions, backups and snapshots."""
+"""Lifecycle: environments, previews, promotion, code, API versions, backups and snapshots."""
 
 from __future__ import annotations
 
@@ -51,13 +51,35 @@ class Environments(Service):
         """Copy this environment's definitions (never secrets or keys) to *to*. ``include`` limits the kinds; ``dry_run`` only reports what would change."""
         return self.post("/promote", {"to": to, "dry_run": dry_run, **({"include": list(include)} if include is not None else {})})
 
-    def blueprint(self) -> Any:
-        """Export definitions, roles and settings as a document another project can apply."""
-        return self.get("/blueprint")
+    def code(self, *, data: bool = False) -> Any:
+        """This environment written as ``.pwa`` files: ``{"files": {name: text}, "revision": …}``. ``data`` adds sample rows."""
+        return self.get("/code" + ("?data=true" if data else ""))
 
-    def apply_blueprint(self, blueprint: Mapping[str, Any], environments: Sequence[str] = ("development", "production")) -> Any:
-        """Build new environments from a blueprint; each must not exist yet. Not scoped to an environment."""
-        return self._c._call("POST", "/platform/v1/blueprints/apply", json={"blueprint": dict(blueprint), "environments": list(environments)})
+    def plan_code(self, files: Mapping[str, str], *, variables: Mapping[str, str] | None = None) -> Any:
+        """What deploying *files* to this environment would change, and the problems in them."""
+        return self.post("/code/plan", {"files": dict(files), "variables": dict(variables or {})})
+
+    def deploy_code(
+        self, files: Mapping[str, str], *, variables: Mapping[str, str] | None = None, revision: str | None = None, allow_destructive: bool = False
+    ) -> Any:
+        """Make this environment match *files*."""
+        body = {"files": dict(files), "variables": dict(variables or {}), "revision": revision, "allow_destructive": allow_destructive}
+        return self.post("/code/deploy", body)
+
+    def install_app(self, files: Mapping[str, str], *, variables: Mapping[str, str] | None = None) -> Any:
+        """Build an app written in ``.pwa`` into this environment, which must still be empty."""
+        return self.post("/code/install", {"files": dict(files), "variables": dict(variables or {})})
+
+    def check_app(self, files: Mapping[str, str], *, variables: Mapping[str, str] | None = None) -> Any:
+        """What an app declares and the variables it needs. Not scoped to an environment."""
+        return self._c._call("POST", "/platform/v1/code/check", json={"files": dict(files), "variables": dict(variables or {})})
+
+    def create_from_app(
+        self, files: Mapping[str, str], *, variables: Mapping[str, str] | None = None, environments: Sequence[str] | None = None
+    ) -> Any:
+        """Build new environments from an app; each must not exist yet. Not scoped to an environment."""
+        body = {"files": dict(files), "variables": dict(variables or {}), "environments": list(environments) if environments else None}
+        return self._c._call("POST", "/platform/v1/code/install", json=body)
 
     def reload_code(self) -> Any:
         """Re-read the deployed function code now."""

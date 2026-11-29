@@ -161,7 +161,7 @@ admin.manage.environment("staging").flows.list()      # the same API for another
 | Files and mail | `buckets`, `cache`, `mail`, `mail_templates` |
 | Access | `keys`, `secrets`, `domains` |
 | Observe | `observability`, `alarms`, `status_page`, `health` (service health, plan usage, audit) |
-| Lifecycle | `environments` (previews, promote, blueprints), `versions` (side-by-side API versions), `backups` (backups, snapshots, restore) |
+| Lifecycle | `environments` (previews, promote, code), `versions` (side-by-side API versions), `backups` (backups, snapshots, restore) |
 
 Definitions (`flows`, `policies`, `webhooks`…) share `list`, `get_one`, `create`, `replace` and `remove`.
 Both are scoped to the client's environment; a key manages only its own.

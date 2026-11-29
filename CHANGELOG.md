@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.15.0
+
+- **Pawabase as code:** `manage.environments.code()`, `plan_code()`, `deploy_code()`, `install_app()`, `check_app()` and `create_from_app()`
+  read, plan, deploy and install `.pwa` apps, with `variables` for their `variable` declarations.
+- **Removed:** `blueprint()` and `apply_blueprint()`. Blueprints no longer exist on the server (0.34+); write the app in `.pwa`.
+
 ## 0.14.0
 
 - **Regions:** `cloud.regions()` lists where a dedicated project can run and the sizes each region offers (`GET /v1/regions`).
