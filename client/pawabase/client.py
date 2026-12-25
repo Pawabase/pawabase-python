@@ -38,7 +38,7 @@ from .storage import Storage
 
 __all__ = ["AsyncPawabase", "Pawabase", "PawabaseError"]
 
-USER_AGENT = "pawabase-python/0.3"
+USER_AGENT = "pawabase-python/0.16"
 
 
 class _Base:
@@ -105,14 +105,13 @@ class _Base:
 
     @property
     def headers(self) -> dict[str, str]:
-        # The gateway turns this key into a signed environment context; the raw key is never forwarded to a function or an internal service.
-        named = {"x-environment": self.environment} if self.environment else {}
-        return {"apikey": self.api_key, "x-project-id": self.project, **named, "user-agent": USER_AGENT, **self.extra_headers}
+        # The gateway turns this key into a signed project context; the raw key is never forwarded to a function or an internal service.
+        return {"apikey": self.api_key, "x-project-id": self.project, "user-agent": USER_AGENT, **self.extra_headers}
 
     @property
     def env_segment(self) -> str:
-        """How a keyless path names the environment: ``<project>.<environment>``, or the project alone for its default environment."""
-        return f"{self.project}.{self.environment}" if self.environment else self.project
+        """Kept for older callers. Keyless paths no longer name the environment: an instance is one project."""
+        return self.project
 
     def with_environment(self, environment: str) -> Any:
         """The same project and key, pointed at another environment by its name in the project (``"staging"``).
