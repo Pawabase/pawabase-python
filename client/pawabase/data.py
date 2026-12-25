@@ -36,7 +36,7 @@ class QueryError(ValidationError):
 
 @dataclass
 class Page:
-    """One page of a list: ``data`` rows, the ``page`` and ``per_page`` asked for, and the ``total`` (``None`` when a per-row policy means the server cannot count). ``page`` and ``per_page`` are ``None`` for a list fetched with ``paginate(False)``."""
+    """One page of a list: ``data`` rows, the ``page`` and ``per_page`` asked for, and the ``total``: filled on the last page, and on every page after ``with_total()``, else ``None`` (always, when a per-row policy means the server cannot count). ``page`` and ``per_page`` are ``None`` for a list fetched with ``paginate(False)``."""
 
     data: list[dict[str, Any]]
     page: int | None = 1
@@ -233,6 +233,10 @@ class _Query:
         """``paginate(False)`` returns every match in one response (up to 5000; narrow with filters). ``page`` and ``per_page`` come back ``None``."""
         return self._with(paginate=paginate)
 
+    def with_total(self, total: bool = True) -> Any:
+        """Fill ``total`` on every page. The server counts with a second query, so ask only when you show it."""
+        return self._with(total=total)
+
     def _params(self) -> dict[str, Any]:
         s = self._s
         params: dict[str, Any] = {f"filter[{column}]": value for column, value in s["filters"].items()}
@@ -244,6 +248,8 @@ class _Query:
             params["expand"] = ",".join(dict.fromkeys(s["expand"]))
         if s.get("search"):
             params["q"] = s["search"]
+        if s.get("total"):
+            params["count"] = "true"
         if not s["paginate"]:
             params["paginate"] = "false"
             return params
@@ -290,7 +296,7 @@ class Query(_Query):
         return self._single_of(self.first())
 
     def count(self) -> int:
-        return self._count_of(self.per_page(1).page(1).execute())
+        return self._count_of(self.per_page(1).page(1).with_total().execute())
 
     def exists(self) -> bool:
         return self.first() is not None
@@ -337,7 +343,7 @@ class AsyncQuery(_Query):
         return self._single_of(await self.first())
 
     async def count(self) -> int:
-        return self._count_of(await self.per_page(1).page(1).execute())
+        return self._count_of(await self.per_page(1).page(1).with_total().execute())
 
     async def exists(self) -> bool:
         return (await self.first()) is not None

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Totals on request:** the server counts a list only when asked. `with_total()` fills `total` on every page; without it `total` is there on the last page only. `count()` asks for it itself.
+
 ## 0.15.0
 
 - **Pawabase as code:** `manage.environments.code()`, `plan_code()`, `deploy_code()`, `install_app()`, `check_app()` and `create_from_app()`
