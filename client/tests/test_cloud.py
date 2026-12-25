@@ -125,16 +125,13 @@ def test_create_then_wait_until_running_and_failures():
 
     transport, calls = serve(answer)
     cloud = Cloud(token="t", transport=transport)
-    made = cloud.projects.create("Portal", app="bookings", values={"SITE_URL": "https://x.example"})
-    assert json.loads(calls[0].content) == {"name": "Portal", "app": "bookings", "values": {"SITE_URL": "https://x.example"}}
+    made = cloud.projects.create("Portal", options={"database": "sqlite", "signups": False})
+    assert json.loads(calls[0].content) == {"name": "Portal", "options": {"database": "sqlite", "signups": False}}
     ready = cloud.projects.wait_until_running(made["ref"], interval=0.001)
     assert ready["default_environment"] == "acme-p1-development" and polls["n"] == 3
     failed, _ = serve(lambda r, i: httpx.Response(200, json={"ref": "p1", "state": "failed"}))
     with pytest.raises(RuntimeError, match="ended up failed"):
         Cloud(token="t", transport=failed).projects.wait_until_running("p1", interval=0.001)
-    broken, _ = serve(lambda r, i: httpx.Response(200, json={"ref": "p1", "state": "running", "app": {"state": "failed", "error": "not empty"}}))
-    with pytest.raises(RuntimeError, match="not empty"):
-        Cloud(token="t", transport=broken).projects.wait_for_app("p1", interval=0.001)
 
 
 def test_create_key_maps_options_and_the_studio_api_reaches_a_target():

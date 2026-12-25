@@ -1,9 +1,8 @@
-"""``pb.manage``: the management plane of one environment, with that environment's secret key (``pb_sk_…``).
+"""``pb.manage``: the management plane of this project, with the project's secret key (``pb_sk_…``).
 
-    pb = Pawabase(url, "pb_sk_…", environment="production")
+    pb = Pawabase(url, "pb_sk_…", project=project)
     pb.manage.secrets.set("STRIPE_KEY", "sk_live_…")
     pb.manage.agents.run("support", "How do I reset a password?")
-    pb.manage.environment("staging").flows.list()       # the same API for another environment the key may manage
 """
 
 from __future__ import annotations
@@ -16,7 +15,7 @@ from .ai import Ai
 from .automation import Events, Flows, InboundHooks, Jobs, Schedules, Subscriptions, Webhooks
 from .data import Database, Policies, Resources, Routes, Schema, Schemas
 from .files import Buckets, Cache
-from .lifecycle import Backups, Environments, Versions
+from .lifecycle import Environments
 from .mail import Mail, MailTemplates
 from .observe import Alarms, Health, Observability, StatusPage
 from .realtime import Dashboards, RealtimeChannels
@@ -41,7 +40,7 @@ SERVICES: dict[str, type] = {
     # ai
     "ai": Ai, "agents": Agents, "agent_runs": AgentRuns, "knowledge_bases": KnowledgeBases, "connections": Connections,
     # lifecycle
-    "environments": Environments, "versions": Versions, "backups": Backups,
+    "environments": Environments,
 }
 
 
@@ -80,8 +79,6 @@ class Manage:
     knowledge_bases: KnowledgeBases
     connections: Connections
     environments: Environments
-    versions: Versions
-    backups: Backups
 
     def __init__(self, client: Any, environment: str | None = None) -> None:
         self._client = client

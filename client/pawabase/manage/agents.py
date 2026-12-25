@@ -11,10 +11,11 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
-from ._base import Definitions, Service, seg
+from ._base import AI, Definitions, Service, seg
 
 
 class Agents(Definitions):
+    prefix = AI
     kind = "agents"
 
     def run(self, name: str, input: str, *, thread: str | None = None, background: bool = False) -> Any:
@@ -26,6 +27,7 @@ class Agents(Definitions):
 
 
 class AgentRuns(Service):
+    prefix = AI
     """What each run did, step by step, and the ones waiting for someone to approve a tool call."""
 
     def list(self, *, agent: str | None = None, status: str | None = None, thread: str | None = None, limit: int | None = None, offset: int | None = None) -> Any:
@@ -51,6 +53,7 @@ class AgentRuns(Service):
 
 
 class KnowledgeBases(Definitions):
+    prefix = AI
     """Documents split and embedded so agents can search them by meaning and by words."""
 
     kind = "knowledge-bases"
@@ -90,6 +93,7 @@ class KnowledgeBases(Definitions):
 
 
 class Connections(Definitions):
+    prefix = AI
     """Stored access to outside services (MCP servers, Notion, web search) that agents use as tools. The secret is sealed on arrival."""
 
     kind = "connections"

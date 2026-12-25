@@ -10,12 +10,11 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 from .. import _core
-from ._base import Service, seg
+from ._base import AI, Service, seg
 
 
 class Ai(Service):
-    def path(self, suffix: str = "") -> str:
-        return super().path(f"/ai{suffix}")
+    prefix = AI
 
     def catalog(self) -> Any:
         """The kinds of provider that can be connected, with suggested models."""

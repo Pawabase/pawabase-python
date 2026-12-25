@@ -8,7 +8,11 @@ import pytest
 from pawabase import PawabaseError
 from tests.conftest import make, make_async
 
-BASE = "/platform/v1/envs/production"
+AI = "/ai/v1/manage"
+STORAGE = "/storage/v1/manage"
+REST = "/rest/v1/manage"
+MAIL = "/mail/v1/manage"
+OPS = "/ops/v1/manage"
 
 
 def sse(*events):
@@ -71,34 +75,34 @@ def test_management_for_agents_knowledge_connections_and_the_rest(wire):
     wire.answer(httpx.Response(200, json={"data": []}))
     m = sk.manage
     m.agents.run("support", "hi", background=True)
-    assert wire.last.url.path == f"{BASE}/agents/support/runs" and wire.json() == {"input": "hi", "background": True}
+    assert wire.last.url.path == f"{AI}/agents/support/runs" and wire.json() == {"input": "hi", "background": True}
     m.agent_runs.list(agent="support", status="waiting")
-    assert wire.last.url.path == f"{BASE}/agent-runs" and wire.query() == {"agent": "support", "status": "waiting"}
+    assert wire.last.url.path == f"{AI}/agent-runs" and wire.query() == {"agent": "support", "status": "waiting"}
     m.agent_runs.decide("r1", approve=True)
-    assert wire.last.url.path == f"{BASE}/agent-runs/r1/decide" and wire.json()["approve"] is True
+    assert wire.last.url.path == f"{AI}/agent-runs/r1/decide" and wire.json()["approve"] is True
     m.agent_runs.tools()
-    assert wire.last.url.path == f"{BASE}/agent-tools"
+    assert wire.last.url.path == f"{AI}/agent-tools"
     m.knowledge_bases.add_document("docs", url="https://example.com")
-    assert wire.last.url.path == f"{BASE}/knowledge-bases/docs/documents"
+    assert wire.last.url.path == f"{AI}/knowledge-bases/docs/documents"
     m.knowledge_bases.reindex_document("docs", "d1")
-    assert wire.last.url.path == f"{BASE}/knowledge-bases/docs/documents/d1/reindex"
+    assert wire.last.url.path == f"{AI}/knowledge-bases/docs/documents/d1/reindex"
     m.knowledge_bases.search("docs", "q")
     assert wire.json() == {"query": "q", "limit": 5}
     m.knowledge_bases.sync("docs", "notion")
     assert wire.json() == {"connection": "notion"}
     m.connections.test("notion")
-    assert wire.last.url.path == f"{BASE}/connections/notion/test"
+    assert wire.last.url.path == f"{AI}/connections/notion/test"
     m.buckets.create_folder("files", "a/b")
     assert wire.json() == {"prefix": "a/b"}
     m.buckets.delete_folder("files", "a/b")
-    assert wire.last.method == "DELETE" and wire.last.url.path == f"{BASE}/buckets/files/folders/a/b"
+    assert wire.last.method == "DELETE" and wire.last.url.path == f"{STORAGE}/buckets/files/folders/a/b"
     m.database.save_query("q", "select 1")
-    assert wire.last.url.path == f"{BASE}/database/queries"
+    assert wire.last.url.path == f"{REST}/database/queries"
     m.mail_templates.rename("a", "b")
     assert wire.json() == {"to": "b"}
     m.mail.save_kit(folders=["x"])
-    assert wire.last.method == "PUT" and wire.last.url.path == f"{BASE}/mail/kit"
+    assert wire.last.method == "PUT" and wire.last.url.path == f"{MAIL}/mail/kit"
     m.observability.bandwidth(minutes=60)
-    assert wire.last.url.path == f"{BASE}/observability/bandwidth" and wire.query() == {"minutes": "60"}
+    assert wire.last.url.path == f"{OPS}/observability/bandwidth" and wire.query() == {"minutes": "60"}
     m.cache.stats()
-    assert wire.last.url.path == "/platform/v1/cache"
+    assert wire.last.url.path == f"{OPS}/cache"

@@ -96,7 +96,7 @@ def test_a_session_survives_in_a_file_store(wire, tmp_path):
 
 def test_oauth_urls_never_carry_a_secret_key(wire):
     assert make(wire).auth.oauth_url("google", redirect_to="https://app.example/cb") == (
-        "http://gateway.test/auth/v1/authorize/P1.development/google?redirect_to=https%3A%2F%2Fapp.example%2Fcb&apikey=pb_pk_test"
+        "http://gateway.test/auth/v1/authorize/google?redirect_to=https%3A%2F%2Fapp.example%2Fcb&apikey=pb_pk_test"
     )
     with pytest.raises(ConfigError, match="secret key"):
         make(wire, key="pb_sk_x").auth.oauth_url("google")
@@ -195,7 +195,7 @@ def test_integration_tokens_and_their_public_keys(wire, pb):
     assert wire.last.url.path == "/auth/v1/token-profiles/issue" and wire.json() == {"profile": "billing"}
     wire.answer(httpx.Response(200, json={"keys": [{"kid": "k1"}]}))
     assert pb.auth.jwks()["keys"][0]["kid"] == "k1"
-    assert wire.last.url.path.startswith("/auth/v1/token-keys/") and wire.last.url.path.endswith("/jwks")
+    assert wire.last.url.path == "/auth/v1/token-keys/jwks"
 
 
 def test_a_machine_trades_its_key_for_a_token_and_acts_with_it(wire, pb):

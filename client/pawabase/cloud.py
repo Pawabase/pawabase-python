@@ -4,7 +4,7 @@ Two classes, which map onto the two halves of an integration:
 
 * :class:`OAuth` is **your registered app** (its client id and secret). It sends people to Pawabase to approve a connection, trades the code
   for tokens, keeps them fresh and ends the connection.
-* :class:`Cloud` is **one connection**: a token for one organization. It calls the Management API: projects, marketplace apps, API keys,
+* :class:`Cloud` is **one connection**: a token for one organization. It calls the Management API: projects, API keys,
   and everything Studio can do inside a project.
 
 ::
@@ -338,16 +338,6 @@ class Organizations(_Resource):
         return self._c.request("GET", f"/organizations/{_seg(slug)}")
 
 
-class Marketplace(_Resource):
-    def list(self) -> Any:
-        """Every ready-made app. Scope ``projects:read``."""
-        return self._c.request("GET", "/marketplace")
-
-    def get(self, slug: str) -> Any:
-        """One app in full, including the variables it asks for."""
-        return self._c.request("GET", f"/marketplace/{_seg(slug)}")
-
-
 class Projects(_Resource):
     def list(self) -> Any:
         """Scope ``projects:read``."""
@@ -357,19 +347,21 @@ class Projects(_Resource):
         """One project, with its environments. Scope ``projects:read``."""
         return self._c.request("GET", f"/projects/{_seg(ref)}")
 
-    def create(self, name: str, *, description: str | None = None, region: str | None = None, app: str | None = None, values: dict[str, str] | None = None,
-               type: str | None = None, size: str | None = None, idempotency_key: str | None = None) -> Any:
+    def create(self, name: str, *, description: str | None = None, region: str | None = None,
+               type: str | None = None, size: str | None = None, options: dict[str, Any] | None = None, idempotency_key: str | None = None) -> Any:
         """Scope ``projects:write``, role member. Answers at once with the project in state ``creating``: use :meth:`wait_until_running`.
 
         ``type`` is ``shared`` (default) or ``dedicated``: its database on a server of its own (30 GB disk; its API and file storage stay
         shared), in a ``region`` code from :meth:`Cloud.regions`, of a ``size`` that region offers (``standard`` by default). ``region`` is
-        ignored for a shared project. ``app`` is a marketplace app's slug (shared projects only), installed as soon as the project is running;
-        ``values`` are the app's variables.
+        ignored for a shared project.
+
+        ``options`` is the project's starting setup: ``database`` (``postgres`` or ``sqlite``), ``origins``, ``rate_per_minute``,
+        ``log_days``, ``signups``, ``auto_updates``, ``disk_gb``. Left out, Cloud fills in the defaults.
 
         Send the same ``idempotency_key`` when you retry after a timeout or a network error: the retry answers with the project the first
         attempt made instead of making a second one (kept 24 hours, per organization).
         """
-        body = {"name": name, "description": description, "region": region, "app": app, "values": values, "type": type, "size": size}
+        body = {"name": name, "description": description, "region": region, "type": type, "size": size, "options": options}
         headers = {"idempotency-key": idempotency_key} if idempotency_key else None
         return self._c.request("POST", "/projects", body=_core.compact(body), headers=headers)
 
@@ -395,10 +387,6 @@ class Projects(_Resource):
         """A one-time link that hands a project to a person's own organization: ``{"claim_url", "expires_at"}``. Only a platform app's own
         token may call it."""
         return self._c.request("POST", f"/projects/{_seg(ref)}/claim")
-
-    def install_app(self, ref: str, app: str, values: dict[str, str] | None = None) -> Any:
-        """Install a marketplace app into an existing, empty project. Poll :meth:`get` and read ``app.state``, or use :meth:`wait_for_app`."""
-        return self._c.request("POST", f"/projects/{_seg(ref)}/apps", body=_core.compact({"app": app, "values": values}))
 
     def list_keys(self, ref: str) -> Any:
         """The project's API keys. A publishable key's value is in ``key``; a secret key's never is (``None``). Scope ``project:read``, role member."""
@@ -434,15 +422,6 @@ class Projects(_Resource):
                 raise RuntimeError(f"Project {ref} ended up {project['state']}" + (f": {why}" if why else ""))
 
         return self._until(ref, lambda p: p["state"] != "creating", check, interval, timeout)
-
-    def wait_for_app(self, ref: str, *, interval: float = 2.0, timeout: float = 120.0) -> Any:
-        """Wait until the project's marketplace app is ``installed``. Raises with the reason if it ``failed``."""
-
-        def check(project: dict[str, Any]) -> None:
-            if (project.get("app") or {}).get("state") == "failed":
-                raise RuntimeError(f"The app failed to install: {project['app'].get('error') or 'no reason given'}")
-
-        return self._until(ref, lambda p: (p.get("app") or {}).get("state") in ("installed", "failed"), check, interval, timeout)
 
     def _until(self, ref: str, done: Callable[[dict[str, Any]], bool], check: Callable[[dict[str, Any]], None], interval: float, timeout: float) -> Any:
         deadline = time.monotonic() + timeout
@@ -520,7 +499,6 @@ class _CloudBase:
         self._http: Any = self._make(timeout)
         self.organizations = Organizations(self)
         self.projects = Projects(self)
-        self.marketplace = Marketplace(self)
 
     def studio(self, ref: str) -> ProjectStudio:
         """Everything Studio can do inside one project. See :class:`ProjectStudio`."""

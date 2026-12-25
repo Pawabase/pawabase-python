@@ -24,9 +24,9 @@ def test_list_all_follows_the_cursor(wire, pb):
 
 def test_urls_and_signed_links(wire, pb):
     bucket = pb.storage.from_("av")
-    assert bucket.public_url("a b.png") == "http://gateway.test/storage/v1/files/P1.development/av/a%20b.png"
+    assert bucket.public_url("a b.png") == "http://gateway.test/storage/v1/files/av/a%20b.png"
     assert bucket.transform_url("a.png", width=200, fit="cover", format="webp") == (
-        "http://gateway.test/storage/v1/files/P1.development/av/a.png?width=200&fit=cover&format=webp"
+        "http://gateway.test/storage/v1/files/av/a.png?width=200&fit=cover&format=webp"
     )
     wire.answer(httpx.Response(200, json={"url": "u", "expires_at": 1, "method": "GET"}))
     bucket.create_signed_url("a.png", expires_in=60)
@@ -41,7 +41,7 @@ def test_share_links_need_a_secret_key(wire, pb):
     admin = make(wire, key="pb_sk_x")
     wire.answer(httpx.Response(201, json={"id": "sh1"}))
     admin.storage.from_("av").create_share_link("a.png", expires_in=600, permissions="view")
-    assert wire.last.url.path == "/platform/v1/envs/development/buckets/av/shares" and wire.json()["permissions"] == "view"
+    assert wire.last.url.path == "/storage/v1/manage/buckets/av/shares" and wire.json()["permissions"] == "view"
 
 
 def test_flows_and_routes(wire, pb):
@@ -67,11 +67,11 @@ async def test_realtime_over_http_and_the_async_only_channel(wire):
 
 def test_a_client_names_its_project_and_optionally_its_environment(wire):
     default = make(wire, environment=None)
-    assert default.storage.from_("av").public_url("a.png") == "http://gateway.test/storage/v1/files/P1/av/a.png"
+    assert default.storage.from_("av").public_url("a.png") == "http://gateway.test/storage/v1/files/av/a.png"
     default.request("GET", "/rest/v1/posts")
     assert wire.last.headers["x-project-id"] == "P1" and "x-environment" not in wire.last.headers
     named = make(wire, environment="production")
     named.request("GET", "/rest/v1/posts")
-    assert wire.last.headers["x-environment"] == "production"
+    assert "x-environment" not in wire.last.headers
     with pytest.raises(ConfigError, match="project="):
         Pawabase("http://gateway.test", "pb_pk_test")
