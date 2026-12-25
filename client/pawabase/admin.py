@@ -15,12 +15,11 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 from . import _core
-from .manage._base import Service, seg
+from .manage._base import AUTH, Service, seg
 
 
 class _Admin(Service):
-    def path(self, suffix: str = "") -> str:
-        return f"/platform/v1/envs/{_core.path_of(self.env)}/auth{suffix}"
+    prefix = AUTH
 
 
 class Users(_Admin):
@@ -338,6 +337,10 @@ class Insight(_Admin):
     def stats(self) -> Any:
         """Counts of users, sign-ins, MFA use and failures."""
         return self.get("/stats")
+
+    def insights(self, *, minutes: int = 60) -> Any:
+        """Sign-ins over a period: who got in, who was refused and why."""
+        return self.get("/insights", minutes=minutes)
 
     def backup(self) -> Any:
         """Every identity (users, organizations, roles, factors) as a document."""

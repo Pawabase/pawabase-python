@@ -5,12 +5,13 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
-from ._base import Service, seg
+from ._base import OPS, REALTIME, Service, seg
 
 CHANNEL_KINDS = ("public", "private", "presence", "protected", "ephemeral", "durable")
 
 
 class RealtimeChannels(Service):
+    prefix = REALTIME
     """Durable channel rules: a channel name pattern (``chat:*``), its kind, who may subscribe and publish (a policy name), presence, history and limits."""
 
     def list(self) -> Any:
@@ -41,6 +42,7 @@ class RealtimeChannels(Service):
 
 
 class Dashboards(Service):
+    prefix = OPS
     """Dashboards: read-only boards over your data, defined as JSON, optionally published at a public address."""
 
     def list(self) -> Any:

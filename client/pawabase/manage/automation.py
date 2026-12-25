@@ -5,10 +5,11 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from typing import Any
 
-from ._base import Definitions, Service, seg
+from ._base import FLOWS, Definitions, Service, seg
 
 
 class Flows(Definitions):
+    prefix = FLOWS
     """Flows: graphs of blocks that run on a trigger (HTTP, event, schedule, resource change, webhook, manual)."""
 
     kind = "flows"
@@ -19,11 +20,11 @@ class Flows(Definitions):
 
     def validate(self, definition: Mapping[str, Any]) -> Any:
         """Check a flow's graph without saving it: the problems, node by node."""
-        return self._c._call("POST", "/platform/v1/flows/validate", json={"definition": dict(definition)})
+        return self._c._call("POST", f"{FLOWS}/flows/validate", json={"definition": dict(definition)})
 
     def blocks(self) -> Any:
         """The catalogue of blocks a flow can use, with their configuration fields."""
-        return self._c._call("GET", "/platform/v1/blocks", retry=True)
+        return self._c._call("GET", f"{FLOWS}/blocks", retry=True)
 
     def runs(self, *, flow: str | None = None, status: str | None = None, limit: int | None = None, after: str | None = None) -> Any:
         return self.get("/flow-runs", flow=flow, status=status, limit=limit, after=after)
@@ -32,8 +33,13 @@ class Flows(Definitions):
         """One run with its per-block trace."""
         return self.get(seg("flow-runs", run_id))
 
+    def insights(self, *, minutes: int = 60) -> Any:
+        """Runs, events and webhooks over a period."""
+        return self.get("/flow-insights", minutes=minutes)
+
 
 class Schedules(Definitions):
+    prefix = FLOWS
     """Cron and interval schedules that run a flow or function, or emit an event."""
 
     kind = "schedules"
@@ -44,12 +50,14 @@ class Schedules(Definitions):
 
 
 class Subscriptions(Definitions):
+    prefix = FLOWS
     """Event subscriptions: which events run which flow or function, or reach which realtime channel."""
 
     kind = "subscriptions"
 
 
 class Events(Service):
+    prefix = FLOWS
     """The event bus: emit, and inspect what happened to each event."""
 
     def emit(self, name: str, payload: Any = None) -> Any:
@@ -69,6 +77,7 @@ class Events(Service):
 
 
 class Webhooks(Definitions):
+    prefix = FLOWS
     """Outbound webhooks: endpoints that receive signed events, with retries."""
 
     kind = "webhooks"
@@ -94,6 +103,7 @@ class Webhooks(Definitions):
 
 
 class InboundHooks(Definitions):
+    prefix = FLOWS
     """Inbound hooks: URLs other services call (signature-checked), each starting a flow or function."""
 
     kind = "inbound-hooks"
@@ -104,6 +114,7 @@ class InboundHooks(Definitions):
 
 
 class Jobs(Service):
+    prefix = FLOWS
     """Background work: jobs, failures and replays, queues, workers and how failed work is retried."""
 
     def list(self, *, status: str | None = None, queue: str | None = None, limit: int | None = None) -> Any:
@@ -137,8 +148,8 @@ class Jobs(Service):
 
     def workers(self) -> Any:
         """The processes taking jobs (installation-wide)."""
-        return self._c._call("GET", "/platform/v1/workers", retry=True)
+        return self._c._call("GET", f"{FLOWS}/workers", retry=True)
 
     def retry_policies(self) -> Any:
         """How each kind of background work is retried: attempts and the wait before each retry."""
-        return self._c._call("GET", "/platform/v1/retry-policies", retry=True)
+        return self._c._call("GET", f"{FLOWS}/retry-policies", retry=True)
