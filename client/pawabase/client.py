@@ -27,7 +27,7 @@ from . import _core
 from .admin import Admin
 from .ai import Ai
 from .auth import Auth, SessionStore
-from .callables import Flows, Routes
+from .callables import Flows, Functions, Routes
 from .bachs import Bachs
 from .captcha import Captcha
 from .data import AsyncResource, Resource
@@ -59,8 +59,6 @@ class _Base:
         auto_refresh: bool = True,
         headers: Mapping[str, str] | None = None,
     ) -> None:
-        if not project or not isinstance(project, str):
-            raise ConfigError("Pass project=: your project's id, from Studio → Overview → Connect.")
         self.url = url.rstrip("/")
         self.api_key = api_key
         self.project = project
@@ -81,6 +79,7 @@ class _Base:
         self.auth = Auth(self, self._store)
         self.storage = Storage(self)
         self.ai = Ai(self)
+        self.functions = Functions(self)
         self.flows = Flows(self)
         self.routes = Routes(self)
         self.realtime = Realtime(self)
@@ -106,12 +105,12 @@ class _Base:
     @property
     def headers(self) -> dict[str, str]:
         # The gateway turns this key into a signed project context; the raw key is never forwarded to a function or an internal service.
-        return {"apikey": self.api_key, "x-project-id": self.project, "user-agent": USER_AGENT, **self.extra_headers}
+        return {"apikey": self.api_key, "user-agent": USER_AGENT, **self.extra_headers}
 
     @property
     def env_segment(self) -> str:
         """Kept for older callers. Keyless paths no longer name the environment: an instance is one project."""
-        return self.project
+        return self.project or ""
 
     def with_environment(self, environment: str) -> Any:
         """The same project and key, pointed at another environment by its name in the project (``"staging"``).
@@ -215,7 +214,7 @@ class Pawabase(_Base):
     Args:
         url: The gateway URL.
         api_key: A publishable or secret key of the project.
-        project: The project's id (Studio → Overview → Connect). Required: every request names it, and the key must belong to it.
+        project: Not needed: a server is one project, and the key is enough. Accepted so older code keeps working; never sent.
         environment: The environment by its name in the project (``production``). Left out, the project's default environment (or
             the key's only one, when it is limited to one).
         timeout: Seconds per request.
