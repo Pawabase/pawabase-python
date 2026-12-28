@@ -1,7 +1,7 @@
-"""What every management service shares: the environment a call is for, and the five verbs.
+"""What every management service shares: the service prefix a call is for, and the five verbs.
 
-Everything under ``pb.manage`` is the management plane of **one environment**, reached with that environment's secret key (``pb_sk_…``). The
-environment is the client's (``environment=`` when it was made); ``pb.manage.environment("staging")`` is the same API for another one the key may manage.
+Everything under ``pb.manage`` is the management plane of **this instance**, reached with a secret key (``pb_sk_…``). Each service keeps
+its management API under its own prefix: data at ``/rest/v1/manage``, files at ``/storage/v1/manage``, and so on.
 """
 
 from __future__ import annotations
@@ -11,19 +11,32 @@ from typing import Any
 
 from .. import _core
 
+REST = "/rest/v1/manage"
+STORAGE = "/storage/v1/manage"
+REALTIME = "/realtime/v1/manage"
+FLOWS = "/flows/v1/manage"
+AUTH = "/auth/v1/manage"
+PLATFORM = "/platform/v1"
+MAIL = "/mail/v1/manage"
+OPS = "/ops/v1/manage"
+STUDIO = "/studio/v1/manage"
+AI = "/ai/v1/manage"
+
 
 class Service:
+    prefix = ""
+
     def __init__(self, client: Any, environment: str | None = None) -> None:
         self._c = client
         self._environment = environment
 
     @property
     def env(self) -> str:
-        # The project's id in the environment's place means the environment the request is served by (the default, if none is named).
+        # Kept so older callers that still read ``.env`` do not break; the instance has one environment.
         return self._environment or self._c.environment or self._c.project
 
     def path(self, suffix: str = "") -> str:
-        return f"/platform/v1/envs/{_core.path_of(self.env)}{suffix}"
+        return f"{self.prefix}{suffix}"
 
     def get(self, suffix: str = "", **params: Any) -> Any:
         return self._c._call("GET", self.path(suffix), params=_core.compact(params) or None, retry=True)
@@ -47,7 +60,7 @@ def seg(*parts: Any) -> str:
 
 
 class Definitions(Service):
-    """A kind of definition an environment holds (``flows``, ``policies``, ``webhooks``…): list, get, create, replace, delete.
+    """A kind of definition the instance holds (``flows``, ``policies``, ``webhooks``…): list, get, create, replace, delete.
 
     A definition is addressed by its name (inbound hooks: their slug; routes: their id).
     """

@@ -5,10 +5,11 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from typing import Any
 
-from ._base import Definitions, Service, seg
+from ._base import FLOWS, PLATFORM, REST, Definitions, Service, seg
 
 
 class Resources(Definitions):
+    prefix = REST
     """Resources: the tables your API serves, with fields, relations, per-operation policies and indexes.
 
         pb.manage.resources.create({"name": "posts", "fields": [{"name": "title", "type": "string", "required": True}],
@@ -81,6 +82,7 @@ class Resources(Definitions):
 
 
 class Schema(Service):
+    prefix = REST
     """The whole database against its definitions."""
 
     def overview(self) -> Any:
@@ -93,28 +95,36 @@ class Schema(Service):
 
 
 class Policies(Definitions):
+    prefix = PLATFORM
     """Named access policies (conditions) that resources, buckets and channels refer to."""
 
     kind = "policies"
 
 
 class Schemas(Definitions):
+    prefix = REST
     """Reusable data shapes referred to by resource fields."""
 
     kind = "schemas"
 
 
 class Routes(Definitions):
+    prefix = FLOWS
     """Custom HTTP routes under ``/rest`` that run a flow."""
 
     kind = "routes"
 
 
 class Database(Service):
+    prefix = REST
     """The environment's database: tables, rows and the SQL console (one statement at a time; reads are read-only in the database itself)."""
 
     def info(self) -> Any:
         return self.get("/database")
+
+    def engine(self) -> Any:
+        """Which database this project is on (``postgres`` or ``sqlite``), what SQLite leaves out, and parts turned off."""
+        return self.get("/database/engine")
 
     def table(self, table: str) -> Any:
         """A table's columns, indexes and foreign keys."""

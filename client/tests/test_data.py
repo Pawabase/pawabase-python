@@ -134,7 +134,7 @@ def test_with_environment_keeps_the_project_and_key_and_starts_without_a_session
     try:
         assert type(staging) is type(pb)
         assert staging.project == pb.project and staging.api_key == pb.api_key
-        assert staging.environment == "staging" and staging.headers["x-environment"] == "staging"
+        assert staging.environment == "staging" and "x-environment" not in staging.headers
         assert pb.environment == "development"  # the original is untouched
         assert staging.auth.session is None
     finally:

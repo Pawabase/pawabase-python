@@ -6,7 +6,7 @@ from collections.abc import Sequence
 from datetime import datetime
 from typing import Any
 
-from ._base import Service, seg
+from ._base import FLOWS, OPS, Service, seg
 
 
 def _iso(value: datetime | str | None) -> str | None:
@@ -14,6 +14,7 @@ def _iso(value: datetime | str | None) -> str | None:
 
 
 class Observability(Service):
+    prefix = OPS
     def overview(self, *, range: str | None = None) -> Any:
         """The environment at a glance: traffic, errors, latency, workers, storage."""
         return self.get("/overview", range=range)
@@ -66,7 +67,7 @@ class Observability(Service):
 
     def workers(self) -> Any:
         """The project's background workers (not scoped to one environment)."""
-        return self._c._call("GET", "/platform/v1/workers", retry=True)
+        return self._c._call("GET", f"{FLOWS}/workers", retry=True)
 
     def configuration(self) -> Any:
         """What the environment is running with."""
@@ -74,7 +75,7 @@ class Observability(Service):
 
     def capacity(self) -> Any:
         """What the project has used against what its plan allows (not scoped to one environment)."""
-        return self._c._call("GET", "/platform/v1/capacity", retry=True)
+        return self.get("/capacity")
 
     def bandwidth(self, *, minutes: int | None = None) -> Any:
         """Bytes received and sent over the last *minutes*, and the endpoints, callers and requests that moved the most."""
@@ -82,6 +83,7 @@ class Observability(Service):
 
 
 class Alarms(Service):
+    prefix = OPS
     """Alarms on a metric: when it crosses ``threshold`` for ``breaches_needed`` checks in a row, ``recipients`` are mailed."""
 
     def list(self) -> Any:
@@ -119,6 +121,7 @@ class Alarms(Service):
 
 
 class StatusPage(Service):
+    prefix = OPS
     """The public status page and its incidents."""
 
     def get_page(self) -> Any:
@@ -151,6 +154,7 @@ class StatusPage(Service):
 
 
 class Health(Service):
+    prefix = OPS
     """Service health, plan usage and the platform's own audit trail."""
 
     def services(self) -> Any:
@@ -162,16 +166,16 @@ class Health(Service):
         return self.get("/plan-usage")
 
     def retry_policies(self) -> Any:
-        return self.get("/retry-policies")
+        return self._c._call("GET", f"{FLOWS}/retry-policies", retry=True)
 
     def audit(
         self, *, action: str | None = None, actor: str | None = None, target: str | None = None, since: datetime | str | None = None,
         until: datetime | str | None = None, env: str | None = None,
     ) -> Any:
         """Management-plane changes: who did what, to what, when."""
-        return self._c._call("GET", "/platform/v1/audit", params={k: v for k, v in {"action": action, "actor": actor, "target": target, "since": _iso(since), "until": _iso(until), "env": env}.items() if v is not None} or None, retry=True)
+        return self.get("/audit", action=action, actor=actor, target=target, since=_iso(since), until=_iso(until), env=env)
 
     def export_audit(self, *, format: str = "jsonl", **filters: Any) -> Any:
         """The audit trail as a file's contents (``jsonl`` or ``csv``), for the same filters as :meth:`audit`. Returns the HTTP response: read ``.text`` or ``.content``."""
         params = {"format": format, **{k: _iso(v) for k, v in filters.items() if v is not None}}
-        return self._c._call("GET", "/platform/v1/audit/export", params=params, retry=True, raw=True)
+        return self._c._call("GET", self.path("/audit/export"), params=params, retry=True, raw=True)

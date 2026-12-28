@@ -8,7 +8,7 @@ import pytest
 from pawabase import PawabaseError
 from tests.conftest import make, make_async
 
-BASE = "/platform/v1/envs/production"
+BASE = "/ai/v1/manage"
 
 
 def completion(text="hello"):
@@ -68,15 +68,15 @@ def test_gateway_administration_is_scoped_to_the_environment(wire):
     sk = make(wire, key="pb_sk_x", environment="production")
     ai = sk.manage.ai
     ai.connect(name="openai", kind="openai", key="sk-1")
-    assert wire.last.url.path == f"{BASE}/ai/providers" and wire.json() == {"name": "openai", "kind": "openai", "key": "sk-1", "base_url": ""}
+    assert wire.last.url.path == f"{BASE}/providers" and wire.json() == {"name": "openai", "kind": "openai", "key": "sk-1", "base_url": ""}
     ai.add_model(alias="chat", provider="openai", upstream="gpt-4o-mini", input_price=0.15, params={"system": "Be brief."})
-    assert wire.last.url.path == f"{BASE}/ai/models" and wire.json()["policy"] == "service" and wire.json()["input_price"] == 0.15
+    assert wire.last.url.path == f"{BASE}/models" and wire.json()["policy"] == "service" and wire.json()["input_price"] == 0.15
     ai.provider_models("openai")
-    assert wire.last.url.path == f"{BASE}/ai/providers/openai/models"
+    assert wire.last.url.path == f"{BASE}/providers/openai/models"
     ai.usage(days=30)
-    assert wire.last.url.path == f"{BASE}/ai/usage" and wire.query() == {"days": "30"}
+    assert wire.last.url.path == f"{BASE}/usage" and wire.query() == {"days": "30"}
     ai.backfill("notes")
-    assert wire.last.url.path == f"{BASE}/ai/backfill/notes" and wire.query() == {"limit": "100"}
+    assert wire.last.url.path == f"{BASE}/backfill/notes" and wire.query() == {"limit": "100"}
     ai.search("notes", text="cats")
     assert wire.json() == {"text": "cats", "metric": "cosine", "limit": 10}
     ai.remove_model("chat")

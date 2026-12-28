@@ -46,3 +46,25 @@ class Routes:
 
     def delete(self, path: str, **params: Any) -> Any:
         return self.call("DELETE", path, params=params or None)
+
+
+class Functions:
+    """Your functions, at ``/functions/v1/<name>``. The signed-in person's token goes along.
+
+    pb.functions.call("checkout", {"product_id": id, "quantity": 2})
+    pb.functions.queue("send_receipt", {"order": id}, delay=60)
+    """
+
+    def __init__(self, client: Any) -> None:
+        self._c = client
+
+    def call(self, name: str, body: Any = None, *, method: str = "POST", path: str = "", params: Mapping[str, Any] | None = None, headers: Mapping[str, str] | None = None) -> Any:
+        """Call a function and return its answer."""
+        address = f"/functions/v1/{_core.key_path(name)}" + (f"/{_core.key_path(path)}" if path else "")
+        method = method.upper()
+        return self._c._call(method, address, json=None if method in ("GET", "HEAD") else body, params=params, headers=headers, retry=method in ("GET", "HEAD"))
+
+    def queue(self, name: str, body: Any = None, *, delay: float | None = None, key: str | None = None, headers: Mapping[str, str] | None = None) -> Any:
+        """Run a function in the background. Returns at once with the id of the run."""
+        params = _core.compact({"queue": 1, "delay": delay, "key": key})
+        return self._c._call("POST", f"/functions/v1/{_core.key_path(name)}", json=body, params=params, headers=headers)

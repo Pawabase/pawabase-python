@@ -16,15 +16,11 @@ pb = Pawabase(
     "https://api.example.com",   # your gateway
     "pb_pk_…",                   # a key of the project
     project="01JC4…",            # the project's id (Studio → Overview → Connect)
-    environment="production",    # optional: its name in the project; left out, the project's default
 )                                # AsyncPawabase for asyncio: the same methods, awaited
 ```
 
 A **publishable** key (`pb_pk_…`) is what an app holds: policies decide what it can do, and a signed-in user's token goes on top. A **secret** key
-(`pb_sk_…`) belongs on servers only: it bypasses policies and unlocks `pb.admin` and `pb.manage`.
-
-A key can reach several environments of its project. `pb.with_environment("staging")` is a client for another one with the same
-project and key, and its own session (a person signs in to one environment). Close it when you are done.
+(`pb_sk_…`) belongs on servers only: it bypasses policies and unlocks `pb.admin` and `pb.manage`. One instance is one project.
 
 ## Records
 
@@ -68,7 +64,7 @@ verification, password reset, linked identities, `pb.auth.mfa` (authenticator ap
 
 **Bachs payments.** With the Bachs integration installed (Studio → Integrations), `pb.bachs.payments.create(amount="5000.00", currency="NGN", success_url=...)` starts a payment and answers `checkout_url` and `reference`; `get`, `list` and `wait_for` read what Pawabase recorded after it asked Bachs. Every `create` carries an Idempotency-Key, so a retry never starts a second payment.
 
-**Connecting a product to Pawabase.** For a product other people connect to their own organization, `pawabase.cloud` has `OAuth` (your registered app) and `Cloud` (one connection). `OAuth.authorize(scopes=[...])` gives the address, `state` and PKCE verifier; `OAuth.callback(url, state=..., code_verifier=...)` checks the return and trades the code; `OAuth.token_source(tokens, on_refresh=save)` keeps tokens fresh, one refresh at a time. `Cloud(token=...)` then has `projects` (create, wait_until_running, pause, keys, install_app), `organizations`, `marketplace` and `studio(ref)` for everything Studio can do inside a project. `AsyncOAuth` and `AsyncCloud` are the same awaited.
+**Connecting a product to Pawabase.** For a product other people connect to their own organization, `pawabase.cloud` has `OAuth` (your registered app) and `Cloud` (one connection). `OAuth.authorize(scopes=[...])` gives the address, `state` and PKCE verifier; `OAuth.callback(url, state=..., code_verifier=...)` checks the return and trades the code; `OAuth.token_source(tokens, on_refresh=save)` keeps tokens fresh, one refresh at a time. `Cloud(token=...)` then has `projects` (create with `options`, wait_until_running, pause, keys), `organizations` and `studio(ref)` for everything Studio can do inside a project. `AsyncOAuth` and `AsyncCloud` are the same awaited.
 
 **Bot protection.** On a server, `pb.captcha.verify(pass_, action="contact")` checks the pass a form received. In an app with a publishable key, `pb.captcha.protect("signin")["pass"]` earns one; protected auth calls take it as `captcha_token=`.
 
@@ -129,7 +125,7 @@ Without a socket: `pb.realtime.sse(["chat:lobby"])` listens over Server-Sent Eve
 ## Administering users and the environment (secret key)
 
 ```python
-admin = Pawabase(url, "pb_sk_…", project=project, environment="production")
+admin = Pawabase(url, "pb_sk_…", project=project)
 
 admin.admin.users.create(email="ada@example.com", password="…", roles=["editor"])
 admin.admin.users.update(user_id, disabled=True)
@@ -146,12 +142,11 @@ admin.manage.secrets.set("STRIPE_KEY", "sk_live_…")
 admin.manage.agents.run("support", "How do I reset a password?")
 admin.manage.jobs.replay(job="send_mail", since_minutes=60, dry_run=True)
 admin.manage.observability.logs(q="timeout", minutes=15)
-admin.manage.backups.snapshot("before-launch")
-admin.manage.environment("staging").flows.list()      # the same API for another environment the key may manage
+admin.manage.database.engine()
 ```
 
 `pb.admin` administers the people who sign in to your application: `users`, `roles`, `orgs`, `invitations`, `sessions`, `api_keys`, `machines`, `devices`, `insight`
-(events, statistics, identity backup, hosted pages). `pb.manage` is the environment's management plane, in these families:
+(events, statistics, identity backup, hosted pages). `pb.manage` is the project's management plane, in these families:
 
 | Family | Services |
 | --- | --- |
@@ -161,10 +156,10 @@ admin.manage.environment("staging").flows.list()      # the same API for another
 | Files and mail | `buckets`, `cache`, `mail`, `mail_templates` |
 | Access | `keys`, `secrets`, `domains` |
 | Observe | `observability`, `alarms`, `status_page`, `health` (service health, plan usage, audit) |
-| Lifecycle | `environments` (previews, promote, code), `versions` (side-by-side API versions), `backups` (backups, snapshots, restore) |
+| Lifecycle | `environments` (the project as `.pwa` code) |
 
 Definitions (`flows`, `policies`, `webhooks`…) share `list`, `get_one`, `create`, `replace` and `remove`.
-Both are scoped to the client's environment; a key manages only its own.
+Both need a secret key of this project.
 
 ## Errors and retries
 

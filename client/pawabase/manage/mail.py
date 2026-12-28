@@ -6,10 +6,11 @@ from collections.abc import Mapping, Sequence
 from datetime import datetime
 from typing import Any
 
-from ._base import Definitions, Service, seg
+from ._base import MAIL, Definitions, Service, seg
 
 
 class MailTemplates(Definitions):
+    prefix = MAIL
     """Templates (subject, HTML, text) for the mail flows and sign-in send."""
 
     kind = "mail-templates"
@@ -20,6 +21,7 @@ class MailTemplates(Definitions):
 
 
 class Mail(Service):
+    prefix = MAIL
     def kit(self) -> Any:
         """The brand kit the template editor uses: brand styles, palettes, reusable blocks and folders."""
         return self.get("/mail/kit")
@@ -51,6 +53,10 @@ class Mail(Service):
     def stats(self, *, days: int | None = None) -> Any:
         """Totals by status, a daily series and recent errors over ``days`` (1 to 365, default 30)."""
         return self.get("/mail/stats", days=days)
+
+    def insights(self, *, minutes: int = 60) -> Any:
+        """What became of the mail of the last *minutes*: over time, by template, and why messages did not arrive."""
+        return self.get("/mail/insights", minutes=minutes)
 
     def template_usage(self) -> Any:
         """How often each template was sent, and which flows send it."""

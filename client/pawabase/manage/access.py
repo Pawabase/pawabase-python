@@ -6,10 +6,11 @@ from collections.abc import Sequence
 from datetime import datetime
 from typing import Any
 
-from ._base import Service, seg
+from ._base import MAIL, PLATFORM, Service, seg
 
 
 class Keys(Service):
+    prefix = PLATFORM
     """The environment's API keys: publishable (``pb_pk_…``, safe in apps) and secret (``pb_sk_…``, servers only)."""
 
     def list(self) -> Any:
@@ -39,6 +40,7 @@ class Keys(Service):
 
 
 class Secrets(Service):
+    prefix = MAIL
     """Secrets flows read (``ctx.runtime.secret(name)``). Values are never returned."""
 
     def list(self) -> Any:
@@ -67,6 +69,7 @@ class Secrets(Service):
 
 
 class Domains(Service):
+    prefix = MAIL
     """Custom domains the environment answers on, proved with a DNS record."""
 
     def list(self) -> Any:

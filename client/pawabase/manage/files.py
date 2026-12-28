@@ -8,10 +8,11 @@ from __future__ import annotations
 from typing import Any
 
 from .. import _core
-from ._base import Definitions, Service, seg
+from ._base import OPS, STORAGE, Definitions, Service, seg
 
 
 class Buckets(Definitions):
+    prefix = STORAGE
     """Buckets: a name, public or private, accepted types, size limit, per-action policies, signed URLs, image transforms and caching."""
 
     kind = "buckets"
@@ -60,13 +61,18 @@ class Buckets(Definitions):
         """Remove a folder; it must be empty."""
         return self.delete(f"{seg(self.kind, bucket, 'folders')}/{_core.key_path(prefix.strip('/'))}")
 
+    def insights(self) -> Any:
+        """What the project's files are and how much they take."""
+        return self.get("/storage-insights")
+
 
 class Cache(Service):
+    prefix = OPS
     """The environment's response cache."""
 
     def stats(self) -> Any:
         """The project's cache statistics (not scoped to one environment)."""
-        return self._c._call("GET", "/platform/v1/cache", retry=True)
+        return self.get("/cache")
 
     def invalidate(self, *, tags: list[str] | None = None, resources: list[str] | None = None) -> Any:
         """Drop cached responses by tag (``resource:posts``) or for whole resources."""
