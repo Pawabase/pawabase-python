@@ -65,13 +65,12 @@ async def test_realtime_over_http_and_the_async_only_channel(wire):
     assert isinstance(blocking, Pawabase)
 
 
-def test_a_client_names_its_project_and_optionally_its_environment(wire):
+def test_the_project_is_optional_and_never_sent(wire):
     default = make(wire, environment=None)
     assert default.storage.from_("av").public_url("a.png") == "http://gateway.test/storage/v1/files/av/a.png"
     default.request("GET", "/rest/v1/posts")
-    assert wire.last.headers["x-project-id"] == "P1" and "x-environment" not in wire.last.headers
+    assert "x-project-id" not in wire.last.headers and "x-environment" not in wire.last.headers
     named = make(wire, environment="production")
     named.request("GET", "/rest/v1/posts")
     assert "x-environment" not in wire.last.headers
-    with pytest.raises(ConfigError, match="project="):
-        Pawabase("http://gateway.test", "pb_pk_test")
+    assert Pawabase("http://gateway.test", "pb_pk_test").headers.get("x-project-id") is None
